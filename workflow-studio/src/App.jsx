@@ -2,11 +2,13 @@ import { useState } from "react";
 import "./App.css";
 import WorkflowStep from "./WorkflowStep";
 import Sidebar from "./Sidebar";
+import AddStepModal from "./AddStepModal";
 
 function App() {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [newStepName, setNewStepName] = useState("");
     const [newStepStatus, setNewStepStatus] = useState("Pending");
+    const [stepNameError, setStepNameError] = useState("");
 
     const [steps, setSteps] = useState([
         {
@@ -26,7 +28,7 @@ function App() {
             status: "Pending",
         },
     ]);
-    
+
     return (
         <div className="app">
             <Sidebar addStep={() => setIsModalOpen(true)} />
@@ -49,45 +51,33 @@ function App() {
                             status={step.status}
                         />
                     ))}
-
+                    <AddStepModal
+                        isOpen={isModalOpen}
+                        stepName={newStepName}
+                        stepStatus={newStepStatus}
+                        error={stepNameError}
+                        onNameChange={(value) => {
+                            setNewStepName(value);
+                            setStepNameError("");
+                        }}
+                        onStatusChange={setNewStepStatus}
+                        onCreate={createStep}
+                        onClose={() => {
+                            setIsModalOpen(false);
+                            setStepNameError("");
+                        }}
+                    />
                 </section>
-                {isModalOpen && (
-                    <div className="modal-overlay">
-                        <div className="modal">
-                            <h2>Add Workflow Step</h2>
-
-                            <label>Step Name</label>
-                            <input
-                                type="text"
-                                value={newStepName}
-                                onChange={(e) => setNewStepName(e.target.value)}
-                                placeholder="Example: Manager Review"
-                            />
-
-                            <label>Status</label>
-                            <select
-                                value={newStepStatus}
-                                onChange={(e) => setNewStepStatus(e.target.value)}
-                            >
-                                <option>Pending</option>
-                                <option>In Progress</option>
-                                <option>Waiting</option>
-                                <option>Complete</option>
-                            </select>
-
-                            <div className="modal-actions">
-                                <button onClick={() => setIsModalOpen(false)}>Cancel</button>
-                                <button onClick={createStep}>Create Step</button>
-                            </div>
-                        </div>
-                    </div>
-                )}
-
             </main>
         </div>
     );
 
     function createStep() {
+        if (newStepName.trim() === "") {
+            setStepNameError("Step name is required.");
+            return;
+        }
+
         const newStep = {
             title: newStepName,
             status: newStepStatus,

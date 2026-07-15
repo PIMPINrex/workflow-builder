@@ -1,9 +1,19 @@
-function WorkflowStep(props) {
+function WorkflowStep({ title, status }) {
+  function getStatusClass() {
+    return status.toLowerCase().replaceAll(" ", "-");
+  }
+
   return (
     <div className="workflow-card">
-      <h3>{props.title}</h3>
+      <h3>{title}</h3>
 
-      <p>Status: {props.status}</p>
+      <div className="workflow-status">
+        <span>Status:</span>
+
+        <span className={`status-badge ${getStatusClass()}`}>
+          {status}
+        </span>
+      </div>
     </div>
   );
 }
