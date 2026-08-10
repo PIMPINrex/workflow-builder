@@ -1,4 +1,4 @@
-function WorkflowStep({ title, status }) {
+function WorkflowStep({ title, status, onDelete, }) {
   function getStatusClass() {
     return status.toLowerCase().replaceAll(" ", "-");
   }
@@ -14,6 +14,9 @@ function WorkflowStep({ title, status }) {
           {status}
         </span>
       </div>
+      <button className="delete-button" onClick={onDelete}>
+        Delete
+      </button>
     </div>
   );
 }

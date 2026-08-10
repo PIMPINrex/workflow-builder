@@ -49,6 +49,7 @@ function App() {
                             key={index}
                             title={step.title}
                             status={step.status}
+                            onDelete={() => deleteStep(index)}
                         />
                     ))}
                     <AddStepModal
@@ -87,6 +88,10 @@ function App() {
         setNewStepName("");
         setNewStepStatus("Pending");
         setIsModalOpen(false);
+    }
+
+    function deleteStep(index) {
+        setSteps(steps.filter((_, i) => i !== index));
     }
 
 }
