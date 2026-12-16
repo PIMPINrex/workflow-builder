@@ -1,5 +1,6 @@
 function AddStepModal({
     isOpen,
+    isEditing,
     stepName,
     stepStatus,
     error,
@@ -15,7 +16,9 @@ function AddStepModal({
     return (
         <div className="modal-overlay">
             <div className="modal">
-                <h2>Add Workflow Step</h2>
+                <h2>
+                    {isEditing ? "Edit Workflow Step" : "Add Workflow Step"}
+                </h2>
 
                 <label htmlFor="step-name">Step Name</label>
                 <input
@@ -46,8 +49,8 @@ function AddStepModal({
                         Cancel
                     </button>
 
-                    <button type="button" onClick={onCreate}>
-                        Create Step
+                    <button onClick={onCreate}>
+                        {isEditing ? "Save Changes" : "Create Step"}
                     </button>
                 </div>
             </div>

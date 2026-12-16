@@ -9,29 +9,18 @@ function App() {
     const [newStepName, setNewStepName] = useState("");
     const [newStepStatus, setNewStepStatus] = useState("Pending");
     const [stepNameError, setStepNameError] = useState("");
+    const [editingStepId, setEditingStepId] = useState(null);
 
     const [steps, setSteps] = useState([
-        {
-            title: "Start",
-            status: "Complete",
-        },
-        {
-            title: "Manager Review",
-            status: "In Progress",
-        },
-        {
-            title: "Approval Loop",
-            status: "Waiting",
-        },
-        {
-            title: "Complete",
-            status: "Pending",
-        },
+        { id: 1, title: "Start", status: "Complete" },
+        { id: 2, title: "Manager Review", status: "In Progress" },
+        { id: 3, title: "Approval Loop", status: "Waiting" },
+        { id: 4, title: "Complete", status: "Pending" }
     ]);
 
     return (
         <div className="app">
-            <Sidebar addStep={() => setIsModalOpen(true)} />
+            <Sidebar addStep={openAddModal} />
 
             <main className="workspace">
                 <header className="workspace-header">
@@ -44,16 +33,18 @@ function App() {
                 </header>
 
                 <section className="workflow-list">
-                    {steps.map((step, index) => (
+                    {steps.map((step) => (
                         <WorkflowStep
-                            key={index}
+                            key={step.id}
                             title={step.title}
                             status={step.status}
-                            onDelete={() => deleteStep(index)}
+                            onDelete={() => deleteStep(step.id)}
+                            onEdit={() => editStep(step.id)}
                         />
                     ))}
                     <AddStepModal
                         isOpen={isModalOpen}
+                        isEditing={editingStepId !== null}
                         stepName={newStepName}
                         stepStatus={newStepStatus}
                         error={stepNameError}
@@ -62,11 +53,8 @@ function App() {
                             setStepNameError("");
                         }}
                         onStatusChange={setNewStepStatus}
-                        onCreate={createStep}
-                        onClose={() => {
-                            setIsModalOpen(false);
-                            setStepNameError("");
-                        }}
+                        onCreate={editingStepId === null ? createStep : updateStep}
+                        onClose={resetModal}
                     />
                 </section>
             </main>
@@ -80,18 +68,56 @@ function App() {
         }
 
         const newStep = {
-            title: newStepName,
+            id: crypto.randomUUID(),
+            title: newStepName.trim(),
             status: newStepStatus,
         };
 
         setSteps([...steps, newStep]);
-        setNewStepName("");
-        setNewStepStatus("Pending");
-        setIsModalOpen(false);
+        resetModal();
     }
 
-    function deleteStep(index) {
-        setSteps(steps.filter((_, i) => i !== index));
+    function deleteStep(id) {
+        setSteps(steps.filter((step) => step.id !== id));
+    }
+
+    function editStep(id) {
+        const selectedStep = steps.find((step) => step.id === id);
+
+        if (!selectedStep) return;
+
+        setEditingStepId(id);
+        setNewStepName(selectedStep.title);
+        setNewStepStatus(selectedStep.status);
+        setStepNameError("");
+        setIsModalOpen(true);
+    }
+
+    function updateStep() {
+        setSteps(steps.map((step) =>
+            step.id === editingStepId
+                ? {
+                    ...step,
+                    title: newStepName.trim(),
+                    status: newStepStatus
+                }
+                : step
+        ));
+        setIsModalOpen(false);
+        setEditingStepId(null);
+    }
+
+    function resetModal() {
+        setIsModalOpen(false);
+        setEditingStepId(null);
+        setNewStepName("");
+        setNewStepStatus("Pending");
+        setStepNameError("");
+    }
+
+    function openAddModal() {
+        resetModal();
+        setIsModalOpen(true);
     }
 
 }

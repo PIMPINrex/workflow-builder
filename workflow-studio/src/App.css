@@ -194,3 +194,20 @@ body {
   cursor: pointer;
   align-self: flex-end;
 }
+
+.workflow-actions{
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+  align-self: flex-end;
+}
+
+.edit-button {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 8px;
+  background-color: #3b82f6;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
