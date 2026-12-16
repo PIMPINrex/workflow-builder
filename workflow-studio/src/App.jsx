@@ -1,8 +1,16 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import "./App.css";
 import WorkflowStep from "./WorkflowStep";
 import Sidebar from "./Sidebar";
 import AddStepModal from "./AddStepModal";
+import ResetWorkflowModal from "./ResetWorkflowModal";
+
+const defaultSteps = [
+    { id: 1, title: "Start", status: "Complete" },
+    { id: 2, title: "Manager Review", status: "In Progress" },
+    { id: 3, title: "Approval Loop", status: "Waiting" },
+    { id: 4, title: "Complete", status: "Pending" }
+];
 
 function App() {
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -10,18 +18,47 @@ function App() {
     const [newStepStatus, setNewStepStatus] = useState("Pending");
     const [stepNameError, setStepNameError] = useState("");
     const [editingStepId, setEditingStepId] = useState(null);
+    const [isResetModalOpen, setIsResetModalOpen] = useState(false);
 
-    const [steps, setSteps] = useState([
-        { id: 1, title: "Start", status: "Complete" },
-        { id: 2, title: "Manager Review", status: "In Progress" },
-        { id: 3, title: "Approval Loop", status: "Waiting" },
-        { id: 4, title: "Complete", status: "Pending" }
-    ]);
+    const [steps, setSteps] = useState(() => {
+        try {
+            const savedSteps = localStorage.getItem("workflowSteps");
+
+            if (savedSteps !== null) {
+                const parsedSteps = JSON.parse(savedSteps);
+
+                if (Array.isArray(parsedSteps)) {
+                    return parsedSteps;
+                }
+
+                console.warn("Saved workflow is not an array.");
+            }
+        } catch (error) {
+            console.error("Failed to load workflow:", error);
+        }
+
+        return defaultSteps;
+    });
+
+    useEffect(() => {
+        try {
+            localStorage.setItem(
+                "workflowSteps",
+                JSON.stringify(steps)
+            );
+
+            console.log("Workflow saved successfully!");
+        } catch (error) {
+            console.error("Failed to save workflow:", error);
+        }
+    }, [steps]);
 
     return (
         <div className="app">
-            <Sidebar addStep={openAddModal} />
-
+            <Sidebar
+                addStep={openAddModal}
+                onReset={() => setIsResetModalOpen(true)}
+            />
             <main className="workspace">
                 <header className="workspace-header">
                     <div>
@@ -55,6 +92,11 @@ function App() {
                         onStatusChange={setNewStepStatus}
                         onCreate={editingStepId === null ? createStep : updateStep}
                         onClose={resetModal}
+                    />
+                    <ResetWorkflowModal
+                        isOpen={isResetModalOpen}
+                        onConfirm={resetWorkflow}
+                        onClose={() => setIsResetModalOpen(false)}
                     />
                 </section>
             </main>
@@ -94,6 +136,11 @@ function App() {
     }
 
     function updateStep() {
+        if (newStepName.trim() === "") {
+            setStepNameError("Step name is required.");
+            return;
+        }
+
         setSteps(steps.map((step) =>
             step.id === editingStepId
                 ? {
@@ -103,8 +150,8 @@ function App() {
                 }
                 : step
         ));
-        setIsModalOpen(false);
-        setEditingStepId(null);
+
+        resetModal();
     }
 
     function resetModal() {
@@ -118,6 +165,11 @@ function App() {
     function openAddModal() {
         resetModal();
         setIsModalOpen(true);
+    }
+
+    function resetWorkflow() {
+        setSteps(defaultSteps);
+        setIsResetModalOpen(false);
     }
 
 }

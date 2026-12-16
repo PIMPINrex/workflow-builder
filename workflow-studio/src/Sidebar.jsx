@@ -1,4 +1,5 @@
-function Sidebar({ addStep }) {
+import { APP_VERSION } from "./config";
+function Sidebar({ addStep, onReset }) {
     return (
         <aside className="sidebar">
             <h2>Workflow Studio</h2>
@@ -12,6 +13,20 @@ function Sidebar({ addStep }) {
             <button>Export JSON</button>
 
             <button>⚙ Settings</button>
+
+            <button
+                className="sidebar-reset-btn"
+                onClick={onReset}
+            >
+                Reset Workflow
+            </button>
+
+            <div className="sidebar-footer">
+                <span>Workflow Studio</span>
+                <span className="app-version">
+                    v{APP_VERSION}
+                </span>
+            </div>
         </aside>
     );
 }

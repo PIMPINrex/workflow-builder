@@ -19,6 +19,8 @@ body {
   padding: 24px;
   background: #020617;
   border-right: 1px solid #1e293b;
+  display: flex;
+  flex-direction: column;
 }
 
 .sidebar h2 {
@@ -124,8 +126,11 @@ body {
 .modal-actions {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
   gap: 12px;
   margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #334155;
 }
 
 .form-error {
@@ -195,7 +200,7 @@ body {
   align-self: flex-end;
 }
 
-.workflow-actions{
+.workflow-actions {
   display: flex;
   gap: 8px;
   margin-top: 16px;
@@ -210,4 +215,162 @@ body {
   color: white;
   font-weight: bold;
   cursor: pointer;
+}
+
+.modal-btn-cancel,
+.modal-btn-primary {
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.modal-btn-cancel {
+  background: transparent;
+  color: #cbd5e1;
+  border: 1px solid #475569;
+}
+
+.modal-btn-cancel:hover {
+  background: #1e293b;
+  color: #ffffff;
+  border-color: #64748b;
+}
+
+.modal-btn-primary {
+  background: #22c55e;
+  color: #052e16;
+  border: 1px solid #22c55e;
+}
+
+.modal-btn-primary:hover {
+  background: #16a34a;
+  border-color: #16a34a;
+  box-shadow: 0 0 15px rgba(34, 197, 94, 0.2);
+  transform: translateY(-1px);
+}
+
+.modal-btn-cancel:active,
+.modal-btn-primary:active {
+  transform: scale(0.97);
+}
+
+.modal-btn-cancel:focus-visible,
+.modal-btn-primary:focus-visible {
+  outline: 2px solid #86efac;
+  outline-offset: 3px;
+}
+
+/* Edit modal button */
+.modal-btn-primary.modal-btn-edit {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #2563eb;
+}
+
+/* Edit modal button hover */
+.modal-btn-primary.modal-btn-edit:hover {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  box-shadow: 0 0 15px rgba(37, 99, 235, 0.2);
+}
+
+/* Edit modal keyboard focus */
+.modal-btn-primary.modal-btn-edit:focus-visible {
+  outline-color: #93c5fd;
+}
+
+/* Reset Workflow sidebar button */
+
+.sidebar .sidebar-reset-btn {
+  width: 100%;
+  margin-top: 16px;
+  padding: 10px 16px;
+  background: transparent;
+  color: #f87171;
+  border: 1px solid #ef4444;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.sidebar .sidebar-reset-btn:hover {
+  background: #450a0a;
+  color: #fca5a5;
+  border-color: #f87171;
+}
+
+.sidebar .sidebar-reset-btn:active {
+  transform: scale(0.97);
+}
+
+/* Reset Workflow modal button */
+
+.modal-actions .modal-btn-danger {
+  background: #dc2626;
+  color: #ffffff;
+  border: 1px solid #dc2626;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.modal-actions .modal-btn-danger:hover {
+  background: #b91c1c;
+  border-color: #b91c1c;
+  box-shadow: 0 0 15px rgba(220, 38, 38, 0.2);
+  transform: translateY(-1px);
+}
+
+.modal-actions .modal-btn-danger:active {
+  transform: scale(0.97);
+}
+
+.modal-actions .modal-btn-danger:focus-visible {
+  outline: 2px solid #fca5a5;
+  outline-offset: 3px;
+}
+
+.reset-warning-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 16px;
+  background: rgba(220, 38, 38, 0.15);
+  color: #f87171;
+  border-radius: 50%;
+  font-size: 24px;
+}
+
+/* Application version footer */
+
+.sidebar-footer {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid #334155;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.app-version {
+  background: #1e293b;
+  color: #94a3b8;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
 }

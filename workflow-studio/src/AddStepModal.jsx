@@ -45,11 +45,19 @@ function AddStepModal({
                 </select>
 
                 <div className="modal-actions">
-                    <button type="button" onClick={onClose}>
+                    <button
+                        className="modal-btn-cancel"
+                        type="button"
+                        onClick={onClose}
+                    >
                         Cancel
                     </button>
 
-                    <button onClick={onCreate}>
+                    <button
+                        className={`modal-btn-primary ${isEditing ? "modal-btn-edit" : ""}`}
+                        type="button"
+                        onClick={onCreate}
+                    >
                         {isEditing ? "Save Changes" : "Create Step"}
                     </button>
                 </div>
