@@ -4,10 +4,15 @@ import WorkflowStep from "./WorkflowStep";
 import Sidebar from "./Sidebar";
 import AddStepModal from "./AddStepModal";
 import ResetWorkflowModal from "./ResetWorkflowModal";
-import { validateWorkflow } from "./workflowUtils";
+import {
+    validateWorkflow,
+    filterWorkflowSteps
+} from "./workflowUtils";
 import ImportWorkflowModal from "./ImportWorkflowModal";
 import Notification from "./Notification";
 import { MAX_IMPORT_FILE_SIZE } from "./config";
+import WorkflowToolbar from "./WorkflowToolbar";
+import EmptyState from "./EmptyState";
 
 const defaultSteps = [
     { id: 1, title: "Start", status: "Complete" },
@@ -26,6 +31,8 @@ function App() {
     const fileInputRef = useRef(null);
     const [pendingImport, setPendingImport] = useState(null);
     const [notification, setNotification] = useState(null);
+    const [searchQuery, setSearchQuery] = useState("");
+    const [statusFilter, setStatusFilter] = useState("All");
 
     const [steps, setSteps] = useState(() => {
         try {
@@ -78,6 +85,22 @@ function App() {
 
     }, [notification]);
 
+    const filteredSteps = filterWorkflowSteps(
+        steps,
+        searchQuery,
+        statusFilter
+    );
+
+    const hasSearchFilter = searchQuery.trim() !== "";
+    const hasStatusFilter = statusFilter !== "All";
+
+    const activeFilterCount =
+        Number(hasSearchFilter) +
+        Number(hasStatusFilter);
+
+    const canClearFilters =
+        searchQuery !== "" || hasStatusFilter;
+
     return (
         <div className="app">
             <Sidebar
@@ -103,16 +126,55 @@ function App() {
                     <span className="status-pill">Draft</span>
                 </header>
 
+                <WorkflowToolbar
+                    searchQuery={searchQuery}
+                    onSearchChange={setSearchQuery}
+                    statusFilter={statusFilter}
+                    onStatusChange={setStatusFilter}
+                    hasSearchFilter={hasSearchFilter}
+                    hasStatusFilter={hasStatusFilter}
+                    activeFilterCount={activeFilterCount}
+                    canClearFilters={canClearFilters}
+                    onClearFilters={clearFilters}
+                />
+
+                <div
+                    className="workflow-results"
+                    role="status"
+                >
+                    Showing <strong>{filteredSteps.length}</strong> of{" "}
+                    <strong>{steps.length}</strong> workflow steps
+                </div>
+
                 <section className="workflow-list">
-                    {steps.map((step) => (
-                        <WorkflowStep
-                            key={step.id}
-                            title={step.title}
-                            status={step.status}
-                            onDelete={() => deleteStep(step.id)}
-                            onEdit={() => editStep(step.id)}
+                    {steps.length === 0 ? (
+                        <EmptyState
+                            type="workflow"
+                            title="Your workflow is empty"
+                            description="Create your first workflow step to start building your business process."
+                            actionLabel="+ Add Step"
+                            onAction={handleEmptyWorkflowAdd}
                         />
-                    ))}
+                    ) : filteredSteps.length === 0 ? (
+                        <EmptyState
+                            type="search"
+                            title="No matching workflow steps"
+                            description="Try adjusting your search or selecting a different status."
+                            actionLabel="Clear filters"
+                            actionVariant="secondary"
+                            onAction={clearFilters}
+                        />
+                    ) : (
+                        filteredSteps.map((step) => (
+                            <WorkflowStep
+                                key={step.id}
+                                title={step.title}
+                                status={step.status}
+                                onDelete={() => deleteStep(step.id)}
+                                onEdit={() => editStep(step.id)}
+                            />
+                        ))
+                    )}
                     <AddStepModal
                         isOpen={isModalOpen}
                         isEditing={editingStepId !== null}
@@ -218,6 +280,16 @@ function App() {
         );
 
         resetModal();
+    }
+
+    function clearFilters() {
+        setSearchQuery("");
+        setStatusFilter("All");
+    }
+
+    function handleEmptyWorkflowAdd() {
+        clearFilters();
+        openAddModal();
     }
 
     function resetModal() {

@@ -76,3 +76,26 @@ export function validateWorkflow(workflow) {
         error: null
     };
 }
+
+// Filter workflow steps by title and status
+export function filterWorkflowSteps(
+    steps,
+    searchQuery,
+    statusFilter
+) {
+    const normalizedQuery = searchQuery
+        .trim()
+        .toLowerCase();
+
+    return steps.filter((step) => {
+        const matchesSearch = step.title
+            .toLowerCase()
+            .includes(normalizedQuery);
+
+        const matchesStatus =
+            statusFilter === "All" ||
+            step.status === statusFilter;
+
+        return matchesSearch && matchesStatus;
+    });
+}
