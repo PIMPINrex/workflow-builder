@@ -1,9 +1,13 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import "./App.css";
 import WorkflowStep from "./WorkflowStep";
 import Sidebar from "./Sidebar";
 import AddStepModal from "./AddStepModal";
 import ResetWorkflowModal from "./ResetWorkflowModal";
+import { validateWorkflow } from "./workflowUtils";
+import ImportWorkflowModal from "./ImportWorkflowModal";
+import Notification from "./Notification";
+import { MAX_IMPORT_FILE_SIZE } from "./config";
 
 const defaultSteps = [
     { id: 1, title: "Start", status: "Complete" },
@@ -19,6 +23,9 @@ function App() {
     const [stepNameError, setStepNameError] = useState("");
     const [editingStepId, setEditingStepId] = useState(null);
     const [isResetModalOpen, setIsResetModalOpen] = useState(false);
+    const fileInputRef = useRef(null);
+    const [pendingImport, setPendingImport] = useState(null);
+    const [notification, setNotification] = useState(null);
 
     const [steps, setSteps] = useState(() => {
         try {
@@ -27,11 +34,16 @@ function App() {
             if (savedSteps !== null) {
                 const parsedSteps = JSON.parse(savedSteps);
 
-                if (Array.isArray(parsedSteps)) {
+                const validation = validateWorkflow(parsedSteps);
+
+                if (validation.isValid) {
                     return parsedSteps;
                 }
 
-                console.warn("Saved workflow is not an array.");
+                console.warn(
+                    "Invalid saved workflow:",
+                    validation.error
+                );
             }
         } catch (error) {
             console.error("Failed to load workflow:", error);
@@ -53,11 +65,33 @@ function App() {
         }
     }, [steps]);
 
+    useEffect(() => {
+        if (!notification || notification.type === "error") {
+            return;
+        }
+
+        const timer = setTimeout(() => {
+            setNotification(null);
+        }, 5000);
+
+        return () => clearTimeout(timer);
+
+    }, [notification]);
+
     return (
         <div className="app">
             <Sidebar
                 addStep={openAddModal}
                 onReset={() => setIsResetModalOpen(true)}
+                onExport={exportWorkflow}
+                onImport={openImportDialog}
+            />
+            <input
+                type="file"
+                accept=".json,application/json"
+                ref={fileInputRef}
+                style={{ display: "none" }}
+                onChange={handleFileSelect}
             />
             <main className="workspace">
                 <header className="workspace-header">
@@ -98,8 +132,17 @@ function App() {
                         onConfirm={resetWorkflow}
                         onClose={() => setIsResetModalOpen(false)}
                     />
+                    <ImportWorkflowModal
+                        pendingImport={pendingImport}
+                        onConfirm={confirmImport}
+                        onClose={cancelImport}
+                    />
                 </section>
             </main>
+            <Notification
+                notification={notification}
+                onClose={() => setNotification(null)}
+            />
         </div>
     );
 
@@ -112,15 +155,34 @@ function App() {
         const newStep = {
             id: crypto.randomUUID(),
             title: newStepName.trim(),
-            status: newStepStatus,
+            status: newStepStatus
         };
 
         setSteps([...steps, newStep]);
+
+        showNotification(
+            `"${newStep.title}" was created successfully.`
+        );
+
         resetModal();
     }
 
     function deleteStep(id) {
-        setSteps(steps.filter((step) => step.id !== id));
+        const deletedStep = steps.find(
+            (step) => step.id === id
+        );
+
+        if (!deletedStep) {
+            return;
+        }
+
+        setSteps(
+            steps.filter((step) => step.id !== id)
+        );
+
+        showNotification(
+            `"${deletedStep.title}" was deleted.`
+        );
     }
 
     function editStep(id) {
@@ -151,6 +213,10 @@ function App() {
                 : step
         ));
 
+        showNotification(
+            `"${newStepName.trim()}" was updated successfully.`
+        );
+
         resetModal();
     }
 
@@ -170,8 +236,149 @@ function App() {
     function resetWorkflow() {
         setSteps(defaultSteps);
         setIsResetModalOpen(false);
+
+        showNotification(
+            "Workflow has been reset to default."
+        );
     }
 
+    function exportWorkflow() {
+        let fileURL = null;
+        let downloadLink = null;
+
+        try {
+            const jsonData = JSON.stringify(
+                steps,
+                null,
+                2
+            );
+
+            const workflowBlob = new Blob(
+                [jsonData],
+                { type: "application/json" }
+            );
+
+            fileURL = URL.createObjectURL(workflowBlob);
+
+            downloadLink = document.createElement("a");
+
+            const timestamp = new Date()
+                .toISOString()
+                .slice(0, 19)
+                .replace(/:/g, "-");
+
+            downloadLink.href = fileURL;
+
+            downloadLink.download =
+                `workflow-${timestamp}.json`;
+
+            document.body.appendChild(downloadLink);
+
+            downloadLink.click();
+
+            showNotification(
+                "Workflow export initiated."
+            );
+
+        } catch (error) {
+            console.error("Export failed:", error);
+
+            showNotification(
+                "Unable to export workflow.",
+                "error"
+            );
+
+        } finally {
+            if (downloadLink) {
+                downloadLink.remove();
+            }
+
+            if (fileURL) {
+                setTimeout(() => {
+                    URL.revokeObjectURL(fileURL);
+                }, 1000);
+            }
+        }
+    }
+
+    function openImportDialog() {
+        fileInputRef.current?.click();
+    }
+
+    async function handleFileSelect(event) {
+        const selectedFile = event.target.files[0];
+
+        if (!selectedFile) {
+            return;
+        }
+
+        setNotification(null);
+        setPendingImport(null);
+
+        try {
+            if (selectedFile.size > MAX_IMPORT_FILE_SIZE) {
+                showNotification(
+                    "Workflow file exceeds the 5 MB size limit.",
+                    "error"
+                );
+
+                return;
+            }
+
+            const fileContents = await selectedFile.text();
+
+            const importedSteps = JSON.parse(fileContents);
+
+            const validation = validateWorkflow(importedSteps);
+
+            if (!validation.isValid) {
+                showNotification(validation.error, "error");
+
+                return;
+            }
+
+            setPendingImport({
+                fileName: selectedFile.name,
+                steps: importedSteps
+            });
+
+        } catch (error) {
+            console.error("Failed to read workflow file:", error);
+
+            showNotification(
+                "Unable to read workflow file. Please select valid JSON.",
+                "error"
+            );
+
+        } finally {
+            event.target.value = "";
+        }
+    }
+
+    function showNotification(message, type = "success") {
+        setNotification({
+            message: message,
+            type: type
+        });
+    }
+
+    function confirmImport() {
+        if (!pendingImport) {
+            return;
+        }
+
+        setSteps(pendingImport.steps);
+
+        showNotification(
+            `Successfully imported ${pendingImport.steps.length} workflow step(s).`
+        );
+
+        setPendingImport(null);
+    }
+
+    function cancelImport() {
+        setPendingImport(null);
+    }
 }
 
 export default App;

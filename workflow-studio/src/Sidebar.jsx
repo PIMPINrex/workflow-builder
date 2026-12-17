@@ -1,5 +1,5 @@
 import { APP_VERSION } from "./config";
-function Sidebar({ addStep, onReset }) {
+function Sidebar({ addStep, onReset, onExport, onImport }) {
     return (
         <aside className="sidebar">
             <h2>Workflow Studio</h2>
@@ -8,9 +8,13 @@ function Sidebar({ addStep, onReset }) {
 
             <button onClick={addStep}>+ Add Step</button>
 
-            <button>Import Workflow</button>
+            <button onClick={onImport}>
+                Import Workflow
+            </button>
 
-            <button>Export JSON</button>
+            <button onClick={onExport}>
+                Export JSON
+            </button>
 
             <button>⚙ Settings</button>
 

@@ -1,3 +1,5 @@
+import { VALID_STATUSES } from "./workflowUtils";
+
 function AddStepModal({
     isOpen,
     isEditing,
@@ -33,15 +35,14 @@ function AddStepModal({
 
                 <label htmlFor="step-status">Status</label>
                 <select
-                    id="step-status"
                     value={stepStatus}
-                    onChange={(event) => onStatusChange(event.target.value)}
+                    onChange={(e) => onStatusChange(e.target.value)}
                 >
-                    <option value="Pending">Pending</option>
-                    <option value="In Progress">In Progress</option>
-                    <option value="Waiting">Waiting</option>
-                    <option value="Complete">Complete</option>
-                    <option value="Blocked">Blocked</option>
+                    {VALID_STATUSES.map((status) => (
+                        <option key={status} value={status}>
+                            {status}
+                        </option>
+                    ))}
                 </select>
 
                 <div className="modal-actions">
