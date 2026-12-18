@@ -6,7 +6,8 @@ import AddStepModal from "./AddStepModal";
 import ResetWorkflowModal from "./ResetWorkflowModal";
 import {
     validateWorkflow,
-    filterWorkflowSteps
+    filterWorkflowSteps,
+    reorderWorkflowSteps
 } from "./workflowUtils";
 import ImportWorkflowModal from "./ImportWorkflowModal";
 import Notification from "./Notification";
@@ -33,6 +34,10 @@ function App() {
     const [notification, setNotification] = useState(null);
     const [searchQuery, setSearchQuery] = useState("");
     const [statusFilter, setStatusFilter] = useState("All");
+    const [draggedStepId, setDraggedStepId] = useState(null);
+    const [dragOverStepId, setDragOverStepId] = useState(null);
+    const [reorderAnnouncement, setReorderAnnouncement] =
+        useState("");
 
     const [steps, setSteps] = useState(() => {
         try {
@@ -101,6 +106,33 @@ function App() {
     const canClearFilters =
         searchQuery !== "" || hasStatusFilter;
 
+    const canReorder =
+        steps.length > 1 &&
+        !hasSearchFilter &&
+        !hasStatusFilter;
+
+    const canMoveSteps =
+        canReorder && draggedStepId === null;
+
+    // Find the positions of the source and destination
+    const draggedStepIndex = steps.findIndex(
+        (step) => step.id === draggedStepId
+    );
+
+    const dragOverStepIndex = steps.findIndex(
+        (step) => step.id === dragOverStepId
+    );
+
+    // Determine where the dragged step will be inserted
+    const dropPosition =
+        draggedStepIndex === -1 ||
+            dragOverStepIndex === -1 ||
+            draggedStepIndex === dragOverStepIndex
+            ? null
+            : draggedStepIndex < dragOverStepIndex
+                ? "after"
+                : "before";
+
     return (
         <div className="app">
             <Sidebar
@@ -146,6 +178,23 @@ function App() {
                     <strong>{steps.length}</strong> workflow steps
                 </div>
 
+                {steps.length > 1 && (
+                    <div className="workflow-reorder-hint">
+                        {canReorder
+                            ? "Use the drag handles or arrow buttons to rearrange your workflow."
+                            : "Clear active filters to rearrange workflow steps."}
+                    </div>
+                )}
+
+                <div
+                    className="sr-only"
+                    role="status"
+                    aria-live="polite"
+                    aria-atomic="true"
+                >
+                    {reorderAnnouncement}
+                </div>
+
                 <section className="workflow-list">
                     {steps.length === 0 ? (
                         <EmptyState
@@ -168,10 +217,48 @@ function App() {
                         filteredSteps.map((step) => (
                             <WorkflowStep
                                 key={step.id}
+                                stepNumber={
+                                    steps.findIndex(
+                                        (item) => item.id === step.id
+                                    ) + 1
+                                }
                                 title={step.title}
                                 status={step.status}
                                 onDelete={() => deleteStep(step.id)}
                                 onEdit={() => editStep(step.id)}
+                                onMoveUp={() => moveStep(step.id, "up")}
+                                onMoveDown={() => moveStep(step.id, "down")}
+
+                                canMoveUp={
+                                    canMoveSteps &&
+                                    steps[0]?.id !== step.id
+                                }
+
+                                canMoveDown={
+                                    canMoveSteps &&
+                                    steps[steps.length - 1]?.id !== step.id
+                                }
+                                canReorder={canReorder}
+                                isDragging={draggedStepId === step.id}
+                                isDragOver={dragOverStepId === step.id}
+                                dropPosition={
+                                    dragOverStepId === step.id
+                                        ? dropPosition
+                                        : null
+                                }
+                                onDragStart={(event) =>
+                                    handleDragStart(event, step.id)
+                                }
+                                onDragOver={(event) =>
+                                    handleDragOver(event, step.id)
+                                }
+                                onDragLeave={(event) =>
+                                    handleDragLeave(event, step.id)
+                                }
+                                onDrop={(event) =>
+                                    handleDrop(event, step.id)
+                                }
+                                onDragEnd={handleDragEnd}
                             />
                         ))
                     )}
@@ -244,6 +331,142 @@ function App() {
 
         showNotification(
             `"${deletedStep.title}" was deleted.`
+        );
+    }
+
+    function handleDragStart(event, stepId) {
+        if (!canReorder) {
+            event.preventDefault();
+            return;
+        }
+
+        setDraggedStepId(stepId);
+        setDragOverStepId(null);
+
+        event.dataTransfer.effectAllowed = "move";
+
+        event.dataTransfer.setData(
+            "text/plain",
+            String(stepId)
+        );
+    }
+
+    function handleDragOver(event, stepId) {
+        if (!canReorder || draggedStepId === null) {
+            return;
+        }
+
+        if (draggedStepId === stepId) {
+            setDragOverStepId(null);
+            return;
+        }
+
+        event.preventDefault();
+
+        event.dataTransfer.dropEffect = "move";
+
+        if (dragOverStepId !== stepId) {
+            setDragOverStepId(stepId);
+        }
+    }
+
+    function handleDragLeave(event, stepId) {
+        if (
+            event.relatedTarget instanceof Node &&
+            event.currentTarget.contains(event.relatedTarget)
+        ) {
+            return;
+        }
+
+        setDragOverStepId((currentId) =>
+            currentId === stepId ? null : currentId
+        );
+    }
+
+    function handleDrop(event, targetStepId) {
+        event.preventDefault();
+
+        if (
+            canReorder &&
+            draggedStepId !== null &&
+            draggedStepId !== targetStepId
+        ) {
+            const movedStep = steps.find(
+                (step) => step.id === draggedStepId
+            );
+
+            const targetIndex = steps.findIndex(
+                (step) => step.id === targetStepId
+            );
+
+            if (movedStep && targetIndex !== -1) {
+                setSteps((currentSteps) =>
+                    reorderWorkflowSteps(
+                        currentSteps,
+                        draggedStepId,
+                        targetStepId
+                    )
+                );
+
+                setReorderAnnouncement(
+                    `${movedStep.title} moved to position ${targetIndex + 1
+                    } of ${steps.length}.`
+                );
+            }
+        }
+
+        setDraggedStepId(null);
+        setDragOverStepId(null);
+    }
+
+    function handleDragEnd() {
+        setDraggedStepId(null);
+        setDragOverStepId(null);
+    }
+
+    function moveStep(stepId, direction) {
+        if (!canReorder || draggedStepId !== null) {
+            return;
+        }
+
+        if (direction !== "up" && direction !== "down") {
+            return;
+        }
+
+        const currentIndex = steps.findIndex(
+            (step) => step.id === stepId
+        );
+
+        if (currentIndex === -1) {
+            return;
+        }
+
+        const targetIndex =
+            direction === "up"
+                ? currentIndex - 1
+                : currentIndex + 1;
+
+        if (
+            targetIndex < 0 ||
+            targetIndex >= steps.length
+        ) {
+            return;
+        }
+
+        const movedStep = steps[currentIndex];
+        const targetStepId = steps[targetIndex].id;
+
+        setSteps((currentSteps) =>
+            reorderWorkflowSteps(
+                currentSteps,
+                stepId,
+                targetStepId
+            )
+        );
+
+        setReorderAnnouncement(
+            `${movedStep.title} moved to position ${targetIndex + 1
+            } of ${steps.length}.`
         );
     }
 

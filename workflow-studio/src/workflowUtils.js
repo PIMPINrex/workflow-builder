@@ -99,3 +99,47 @@ export function filterWorkflowSteps(
         return matchesSearch && matchesStatus;
     });
 }
+
+// Reorder workflow steps using their unique IDs
+export function reorderWorkflowSteps(
+    steps,
+    draggedStepId,
+    targetStepId
+) {
+    // Find the current position of each step
+    const fromIndex = steps.findIndex(
+        (step) => step.id === draggedStepId
+    );
+
+    const toIndex = steps.findIndex(
+        (step) => step.id === targetStepId
+    );
+
+    // Prevent invalid or unnecessary reordering
+    if (
+        fromIndex === -1 ||
+        toIndex === -1 ||
+        fromIndex === toIndex
+    ) {
+        return steps;
+    }
+
+    // Create a copy of the original array
+    const reorderedSteps = [...steps];
+
+    // Remove the dragged step
+    const [movedStep] = reorderedSteps.splice(
+        fromIndex,
+        1
+    );
+
+    // Insert it into its new position
+    reorderedSteps.splice(
+        toIndex,
+        0,
+        movedStep
+    );
+
+    // Return the updated workflow
+    return reorderedSteps;
+}
